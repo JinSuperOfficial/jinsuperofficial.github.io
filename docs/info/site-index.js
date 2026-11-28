@@ -244,6 +244,9 @@ window.SITE_INDEX = {
           "name": "classtable.html"
         },
         {
+          "name": "clocky.html"
+        },
+        {
           "name": "english.html"
         },
         {
@@ -257,6 +260,9 @@ window.SITE_INDEX = {
         },
         {
           "name": "homework.html"
+        },
+        {
+          "name": "hw-timer.js"
         },
         {
           "name": "index.html"

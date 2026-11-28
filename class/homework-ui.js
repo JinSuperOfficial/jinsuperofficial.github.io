@@ -1,6 +1,7 @@
-/* 作业页顶栏：弹簧收放的导航 +「更多」面板。
+/* 作业页顶栏：弹簧收放的导航 +「更多」面板 + 常驻的计时器。
    ------------------------------------------------------------
    只接管顶栏：数据、勾选、截图、留言这些都还是页面自己的脚本。
+   计时器的状态在 hw-timer.js（和 clocky.html 共用一份），这里只显示。
    渐进增强：html 上的 .hw-ui 在这里（<head>）先加上，body 还没解析，
    所以不会先闪一下旧工具栏；1.5 秒内没初始化完就摘掉，退回旧界面。
    ------------------------------------------------------------ */
@@ -110,16 +111,17 @@
       if (b) actions.insertBefore(b, toggle);
     });
 
-    /* 时光机 / 截图常驻顶栏；留言、更新日志「放得下就摆出来」，
-       放不下才退回菜单 —— 屏幕大就多显示几个，不再永远只有两个。 */
+    /* 计时器 / 时光机 / 截图常驻顶栏（计时器本来就在 HTML 里，不搬）；
+       留言「放得下就摆出来」，放不下退回菜单 —— 屏幕大就多显示几个。
+       更新日志不在顶栏了：那个位置给了计时器，日志永远待在「⋯」里。 */
     const fit = () => {
       const g = geo || measure();
+      const timer = document.getElementById('hwTimer');
       const msg = document.getElementById('msgBtn');
-      const log = document.getElementById('logBtn');
       const tm = document.getElementById('tmBtn');
       const shot = document.getElementById('shotBtn');
-      const cands = [msg, log].filter(Boolean);
-      const fixed = [tm, shot].filter(Boolean);
+      const cands = [msg].filter(Boolean);
+      const fixed = [timer, tm, shot].filter(Boolean);
 
       cands.forEach((b) => actions.insertBefore(b, toggle));   // 先摆进来，量它们在顶栏里的真实宽度
       const wasScrolled = header.classList.contains('is-scrolled');
@@ -142,10 +144,50 @@
         }
       }
 
-      // 放不下的回菜单（更新日志在上、留言在下，和原来一致）
-      [log, msg].forEach((b) => { if (b && !keep.has(b) && tools) panel.insertBefore(b, tools); });
-      // 顶栏里的顺序：留言 → 更新日志 → 时光机 → 截图 → ⋯
-      [msg, log, tm, shot].forEach((b) => { if (b && keep.has(b)) actions.insertBefore(b, toggle); });
+      // 放不下的回菜单（日志本来就在菜单里、别去动它；留言排在日志下面）
+      if (msg && !keep.has(msg) && tools) panel.insertBefore(msg, tools);
+      // 顶栏里的顺序：计时器 → 留言 → 时光机 → 截图 → ⋯
+      [timer, msg, tm, shot].forEach((b) => { if (b && keep.has(b)) actions.insertBefore(b, toggle); });
+    };
+
+    /* ---------- 计时器（常驻顶栏） ----------
+       状态和格式化都在 hw-timer.js —— 和 clocky.html 是同一份，别在这里再算一遍。
+       这里只做一件事：把「还剩多少」显示出来。到点了顺手把状态记成 done，
+       所以哪怕计时页早就关了，回到这一页也能看见「时间到」。 */
+    const initTimer = () => {
+      const link = document.getElementById('hwTimer');
+      const text = document.getElementById('hwTimerText');
+      const T = window.HWTimer;
+      if (!link || !text) return;
+      if (!T) { link.hidden = true; return; }          // 没加载到共享脚本就退回原来的样子（没有计时器）
+
+      let shown = '';
+      const paint = () => {
+        const s = T.tick(T.read());
+        let label = '计时';
+        let title = '计时器 · 打开计时页';
+        if (s.status === 'running') {
+          label = T.fmt(T.left(s));
+          title = (s.name || '计时') + ' · 还剩 ' + label + ' · 打开计时页';
+        } else if (s.status === 'paused') {
+          label = T.fmt(T.left(s));
+          title = (s.name || '计时') + ' · 已暂停 ' + label + ' · 打开计时页';
+        } else if (s.status === 'done') {
+          label = '时间到！';
+          title = (s.name || '计时') + ' · 时间到 · 打开计时页';
+        }
+        if (label !== shown) { text.textContent = label; shown = label; }
+        if (link.dataset.state !== s.status) link.dataset.state = s.status;
+        /* 只换 title（悬停提示）：aria-label 保持「计时器 · 打开计时页」不变 ——
+           每跳一秒就去改一次可访问名字，屏读会把整条顶栏念一遍。 */
+        if (link.title !== title) link.title = title;
+      };
+
+      paint();
+      /* 一秒两跳：数字变得准，成本可以忽略（读的是本地一个几十字节的对象） */
+      setInterval(paint, 500);
+      T.on(paint);
+      document.addEventListener('visibilitychange', paint);
     };
 
     /* ---------- 面板内容 ---------- */
@@ -266,6 +308,7 @@
     shade.classList.remove('is-open');
     placePanel();
     fit();
+    initTimer();
     root.dataset.hwUiReady = '1';
 
     /* 尺寸变了重算几何、重排按钮；字体加载完再排一次（按钮宽度会变） */

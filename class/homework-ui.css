@@ -76,6 +76,24 @@ html.hw-ui .hw-header-wrap{display:block}
 #moreToggle[aria-expanded="true"] .i-dots{opacity:0;transform:rotate(55deg) scale(.72)}
 #moreToggle[aria-expanded="true"] .i-x{opacity:1;transform:none}
 
+/* ---------- 计时器：常驻顶栏 ----------
+   接替原来「更新日志」的位置，但它比日志多一层意思：它自己会变。
+   没在计时的时候安静得像一行字；开始在走才浮出淡底 + 强调色；
+   到点了整块变实心（和「截图」同一套），扫一眼就知道该收了。
+   数字用等宽数字（tabular-nums），跳秒的时候不会左右抖。 */
+.hw-header #hwTimer{min-height:38px;padding:0 10px;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.hw-header #hwTimer .hw-timer-time{letter-spacing:.01em}
+.hw-header #hwTimer[data-state="running"]{background:color-mix(in srgb,var(--cta-bg) 9%,transparent);color:var(--cta-bg)}
+.hw-header #hwTimer[data-state="running"]:hover{background:color-mix(in srgb,var(--cta-bg) 15%,transparent);color:var(--cta-bg)}
+.hw-header #hwTimer[data-state="paused"]{background:var(--tint-soft);color:var(--ink)}
+.hw-header #hwTimer[data-state="paused"]:hover{background:var(--tint-card);color:var(--ink)}
+.hw-header #hwTimer[data-state="done"]{background:var(--cta-bg);color:#fff;animation:hw-timer-done 2.4s var(--ease-out) infinite}
+.hw-header #hwTimer[data-state="done"]:hover{background:var(--cta-bg-hover);color:#fff;transform:none}
+@keyframes hw-timer-done{
+  0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cta-bg) 42%,transparent)}
+  50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--cta-bg) 16%,transparent)}
+}
+
 /* ---------- 「更多」面板：桌面是下拉 ----------
    开合都走 transition，靠 visibility 收尾 —— 既能淡入也能淡出。
    不用 hidden：hidden 会把 display 打成 none，动画直接没了。 */
@@ -159,7 +177,7 @@ html.hw-ui .head-top{display:none}
  .hw-mini-track{width:40px;height:3px}
  .hw-nav-actions{gap:2px}
  .hw-header .more-btn{min-height:44px;padding:0 10px;font-size:12px}
- .hw-header #tmBtn svg,.hw-header #shotBtn svg{display:none}
+ .hw-header #tmBtn svg,.hw-header #shotBtn svg,.hw-header #hwTimer svg{display:none}
  .hw-header #moreToggle{width:40px}
  /* backdrop-filter 会给后代造 containing block，手机端的面板由 JS 搬到 <body> 下 */
  .hw-mobile-sheet.head-acts{
@@ -186,6 +204,10 @@ html.hw-ui .head-top{display:none}
  .hw-brand{font-size:14px}
  .hw-brand > svg{width:22px;height:22px}
  .hw-header .more-btn{padding:0 8px}
+ /* 320px 上要同时摆下「计时器 → 时光机 → 截图 → ⋯」：
+    滚动后才出现的那条迷你进度让出来（正文里本来就有进度条和「x / y」），别让顶栏挤爆 */
+ .hw-mini{display:none}
+ .hw-header #hwTimer{padding:0 7px;font-size:11px}
 }
 
 /* 减少动态效果：状态照变，过渡全关 */
